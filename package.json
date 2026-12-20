@@ -1,0 +1,35 @@
+{
+  "name": "eventhall-monorepo",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:logs": "docker compose logs -f",
+    "prisma:generate": "npm --workspace=@eventhall/database run generate",
+    "prisma:migrate": "npm --workspace=@eventhall/database run migrate",
+    "seed:admin": "npm --workspace=@eventhall/database run seed:admin"
+  },
+  "devDependencies": {
+    "turbo": "^2.4.2",
+    "typescript": "^5.7.3"
+  },
+  "packageManager": "npm@10.8.2",
+  "engines": {
+    "node": ">=18.18.0",
+    "npm": ">=10.0.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "bcrypt@5.1.1": true,
+    "prisma@6.19.3": true
+  }
+}

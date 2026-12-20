@@ -1,0 +1,235 @@
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [btree_gist]
+}
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+enum UserRole {
+  SUPER_ADMIN    // Venue Owner: Sole authority to provision & manage internal staff
+  ADMIN          // Technical operations and integrations
+  VENUE_MANAGER  // Booking approvals, price adjustments, calendar blackouts
+  COORDINATOR    // Tour scheduling, client intake, quote authoring
+  FINANCE        // Payment reconciliations, ledger tracking, refund execution
+  OPERATIONS     // Setup, teardown, equipment logistics
+  CONTENT_EDITOR // Space showcase, web photography, marketing copy
+  CUSTOMER       // Self-service portal user
+}
+
+enum ReservationStatus {
+  HELD
+  AWAITING_PAYMENT
+  CONFIRMED
+  CANCELED
+  COMPLETED
+  EXPIRED
+}
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  EXPIRED
+  SUPERSEDED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+model User {
+  id              String        @id @default(uuid()) @db.Uuid
+  email           String        @unique
+  passwordHash    String?       @map("password_hash")
+  fullName        String        @map("full_name")
+  phoneNumber     String?       @map("phone_number")
+  role            UserRole      @default(CUSTOMER)
+  createdByUserId String?       @map("created_by_user_id") @db.Uuid
+  createdByUser   User?         @relation("StaffHierarchy", fields: [createdByUserId], references: [id])
+  createdStaff    User[]        @relation("StaffHierarchy")
+  mfaSecret       String?       @map("mfa_secret")
+  isMfaEnabled    Boolean       @default(false) @map("is_mfa_enabled")
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+  reservations    Reservation[] @relation("CustomerReservations")
+  confirmedEvents Reservation[] @relation("ManagerConfirmations")
+  auditLogs       AuditLog[]
+
+  @@map("users")
+}
+
+model Space {
+  id               String        @id @default(uuid()) @db.Uuid
+  name             String        @db.VarChar(100)
+  slug             String        @unique @db.VarChar(100)
+  capacitySeated   Int           @map("capacity_seated")
+  capacityStanding Int           @map("capacity_standing")
+  basePriceCents   Int           @map("base_price_cents")
+  isActive         Boolean       @default(true) @map("is_active")
+  allocations      Allocation[]
+
+  @@map("spaces")
+}
+
+model Reservation {
+  id                   String            @id @default(uuid()) @db.Uuid
+  referenceNumber      String            @unique @map("reference_number") @db.VarChar(16)
+  customerId           String            @map("customer_id") @db.Uuid
+  customer             User              @relation("CustomerReservations", fields: [customerId], references: [id])
+  status               ReservationStatus @default(HELD)
+  holdExpiresAt        DateTime?         @map("hold_expires_at") @db.Timestamptz
+  totalAmountCents     Int               @map("total_amount_cents")
+  depositRequiredCents Int               @map("deposit_required_cents")
+  depositPaidCents     Int               @default(0) @map("deposit_paid_cents")
+  balanceDueCents      Int               @map("balance_due_cents")
+  confirmedById        String?           @map("confirmed_by_id") @db.Uuid
+  confirmedBy          User?             @relation("ManagerConfirmations", fields: [confirmedById], references: [id])
+  allocations          Allocation[]
+  quotes               Quote[]
+  payments             Payment[]
+  createdAt            DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("reservations")
+}
+
+model Allocation {
+  id            String       @id @default(uuid()) @db.Uuid
+  reservationId String       @map("reservation_id") @db.Uuid
+  reservation   Reservation  @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  spaceId       String       @map("space_id") @db.Uuid
+  space         Space        @relation(fields: [spaceId], references: [id])
+  startTime     DateTime     @map("start_time") @db.Timestamptz
+  endTime       DateTime     @map("end_time") @db.Timestamptz
+  isActive      Boolean      @default(true) @map("is_active")
+
+  @@map("allocations")
+}
+
+model Quote {
+  id            String      @id @default(uuid()) @db.Uuid
+  reservationId String      @map("reservation_id") @db.Uuid
+  reservation   Reservation @relation(fields: [reservationId], references: [id])
+  version       Int         @default(1)
+  status        QuoteStatus @default(DRAFT)
+  totalCents    Int         @map("total_cents")
+  depositCents  Int         @map("deposit_cents")
+  lineItemsJson Json        @map("line_items_json")
+  termsContent  String      @map("terms_content")
+  expiresAt     DateTime?    @map("expires_at") @db.Timestamptz
+  acceptedAt    DateTime?   @map("accepted_at") @db.Timestamptz
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([reservationId, version])
+  @@map("quotes")
+  payments      Payment[]
+}
+
+model Payment {
+  id                      String        @id @default(uuid()) @db.Uuid
+  reservationId           String        @map("reservation_id") @db.Uuid
+  reservation             Reservation   @relation(fields: [reservationId], references: [id])
+  quoteId                 String?       @map("quote_id") @db.Uuid
+  quote                   Quote?        @relation(fields: [quoteId], references: [id])
+  amountCents             Int           @map("amount_cents")
+  currency                String        @default("USD") @db.Char(3)
+  status                  PaymentStatus @default(PENDING)
+  provider                String        @default("unconfigured") @db.VarChar(50)
+  providerSessionId       String        @unique @map("provider_session_id")
+  providerPaymentIntentId String?       @unique @map("provider_payment_intent_id")
+  checkoutUrl             String?       @map("checkout_url")
+  idempotencyKey          String        @unique @map("idempotency_key")
+  requestFingerprint      String?       @map("request_fingerprint")
+  createdAt               DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt               DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([reservationId, status])
+  @@map("payments")
+}
+
+model OutboxEvent {
+  id            String    @id @default(uuid()) @db.Uuid
+  aggregateType String    @map("aggregate_type") @db.VarChar(50)
+  aggregateId   String    @map("aggregate_id") @db.VarChar(50)
+  eventType     String    @map("event_type") @db.VarChar(100)
+  payload       Json
+  status        String    @default("PENDING") @db.VarChar(20)
+  retryCount    Int       @default(0) @map("retry_count")
+  lastError     String?   @map("last_error")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  processedAt   DateTime? @map("processed_at") @db.Timestamptz
+
+  @@index([status, createdAt])
+  @@map("outbox_events")
+}
+
+model AuditLog {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String?  @map("user_id") @db.Uuid
+  user         User?    @relation(fields: [userId], references: [id])
+  action       String   @db.VarChar(100)
+  entityType   String   @map("entity_type") @db.VarChar(50)
+  entityId     String   @map("entity_id") @db.VarChar(50)
+  previousData Json?    @map("previous_data")
+  newData      Json?    @map("new_data")
+  reason       String?
+  ipAddress    String?  @map("ip_address")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("audit_logs")
+}
+
+enum InquiryStatus {
+  new
+  reviewing
+  quoted
+  converted
+  closed
+}
+
+model Inquiry {
+  id                 String         @id @default(uuid()) @db.Uuid
+  reference          String         @unique
+  idempotencyScope   String?
+  idempotencyKey     String?
+  requestFingerprint String
+  status             InquiryStatus  @default(new)
+  eventType          String
+  preferredStart     DateTime       @db.Timestamptz(6)
+  preferredEnd       DateTime       @db.Timestamptz(6)
+  guestCount         Int
+  spaceSlug          String?
+  contactName        String
+  contactEmail       String
+  contactPhone       String?
+  eventDescription   String
+  termsAccepted      Boolean
+  marketingConsent   Boolean        @default(false)
+  availability       String
+  createdAt          DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime       @updatedAt @db.Timestamptz(6)
+  outboxEvents       InquiryOutbox[]
+
+  @@unique([idempotencyScope, idempotencyKey])
+  @@index([status, createdAt])
+}
+
+model InquiryOutbox {
+  id          String    @id @default(uuid()) @db.Uuid
+  inquiryId   String    @db.Uuid
+  type        String
+  payload     Json
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+  publishedAt DateTime? @db.Timestamptz(6)
+  inquiry     Inquiry   @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+
+  @@index([publishedAt, createdAt])
+}

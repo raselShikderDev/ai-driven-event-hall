@@ -1,0 +1,29 @@
+{
+  "name": "@eventhall/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "npm run build --workspace=@eventhall/shared-types && next dev",
+    "build": "npm run build --workspace=@eventhall/shared-types && next build",
+    "start": "next start",
+    "typecheck": "npm run build --workspace=@eventhall/shared-types && tsc --noEmit -p tsconfig.json",
+    "test": "npm run build --workspace=@eventhall/shared-types && tsx --test src/features/spaces/spaces.slice.test.ts test/inquiry-module.test.ts test/staff-management.test.ts test/portal-quote-review.test.ts"
+  },
+  "dependencies": {
+    "@eventhall/shared-types": "*",
+    "@reduxjs/toolkit": "^2.6.1",
+    "axios": "^1.8.4",
+    "next": "^14.2.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-redux": "^9.2.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.0"
+  }
+}
