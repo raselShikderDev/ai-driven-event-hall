@@ -14,7 +14,11 @@ const ApiConfigSchema = z.object({
   COOKIE_NAME: z.string().default('eh_auth_token')
 });
 
-const parsed = ApiConfigSchema.safeParse(process.env);
+const parsed = ApiConfigSchema.safeParse({
+  ...process.env,
+  API_PORT: process.env.PORT ?? process.env.API_PORT,
+  API_HOST: process.env.API_HOST ?? '0.0.0.0'
+});
 if (!parsed.success) {
   throw new Error('Invalid API configuration: ' + parsed.error.message);
 }

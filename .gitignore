@@ -36,3 +36,30 @@ pnpm-debug.log*
 .idea/
 
 *.bak-*
+
+# TypeScript build outputs (compiled from .ts source)
+*.js.map
+*.d.ts.map
+**/*.d.ts
+!apps/web/next-env.d.ts
+
+# Compiled .js output emitted into source directories
+apps/api/src/**/*.js
+apps/web/src/**/*.js
+apps/worker/src/**/*.js
+packages/database/src/**/*.js
+packages/shared-types/src/**/*.js
+
+# Compiled test output
+apps/api/test/**/*.js
+apps/worker/test/**/*.js
+apps/web/test/**/*.js
+
+# Database config output
+packages/database/prisma.config.js
+
+# Dist output directories
+apps/api/dist/
+apps/worker/dist/
+packages/database/dist/
+packages/shared-types/dist/
