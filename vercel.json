@@ -1,13 +1,20 @@
 {
-  "buildCommand": "npm run build --workspace=@eventhall/web",
-  "devCommand": "npm run dev --workspace=@eventhall/web",
   "installCommand": "npm install",
   "functionIdLength": 32,
   "projects": [
     {
-      "name": "eventhall-frontend",
+      "name": "eventhall-api",
+      "framework": "express",
+      "rootDirectory": "apps/api",
+      "buildCommand": "cd ../.. && npm run build --workspace=@eventhall/shared-types && npm run build --workspace=@eventhall/api",
+      "outputDirectory": "dist"
+    },
+    {
+      "name": "eventhall-web",
       "framework": "nextjs",
-      "path": "apps/web"
+      "rootDirectory": "apps/web",
+      "buildCommand": "cd ../.. && npm run build --workspace=@eventhall/shared-types && npm run build --workspace=@eventhall/web",
+      "outputDirectory": ".next"
     }
   ]
 }
