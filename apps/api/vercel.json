@@ -1,0 +1,4 @@
+{
+  "installCommand": "npm install",
+  "buildCommand": "npm run build --workspace=@eventhall/shared-types && npm run build --workspace=@eventhall/database && npm run build --workspace=@eventhall/api"
+}
