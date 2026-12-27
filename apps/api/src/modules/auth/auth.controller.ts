@@ -57,7 +57,9 @@ export async function loginHandler(req: Request, res: Response, next: NextFuncti
     res.cookie(apiConfig.cookieName, token, {
       httpOnly: true,
       secure: apiConfig.isProduction,
-      sameSite: 'lax',
+      // Cross-origin (Vercel → Railway) requires sameSite=none so the browser sends
+      // the cookie on cross-site requests. Local (same-origin) keeps 'lax' for CSRF protection.
+      sameSite: apiConfig.corsOrigin ? 'none' : 'lax',
       path: '/'
     });
 
@@ -97,7 +99,8 @@ export async function meHandler(req: Request, res: Response): Promise<void> {
 export async function logoutHandler(_req: Request, res: Response): Promise<void> {
   res.clearCookie(apiConfig.cookieName, {
     httpOnly: true,
-    path: '/'
+    path: '/',
+    sameSite: apiConfig.corsOrigin ? 'none' : 'lax'
   });
   res.status(200).json({ message: 'Logged out successfully.' });
 }

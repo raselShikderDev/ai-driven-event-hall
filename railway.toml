@@ -1,0 +1,32 @@
+# Railway deployment configuration for EventHall.
+#
+# After creating this file, connect your GitHub repo to Railway, then add:
+#   • A PostgreSQL database service
+#   • A Redis database service
+# Link both databases to the api and worker services so DATABASE_URL and REDIS_URL
+# are injected automatically. Set the remaining env vars in the Railway dashboard
+# (see the .env.example content in the deployment guide).
+
+[build]
+  builder = "docker"
+
+[api]
+  # Source directory for the API service within the monorepo
+  root = "apps/api"
+  dockerfile = "Dockerfile"
+  [deploy]
+    numReplicas = 1
+    restartPolicy = "on-failure"
+    # Health check so Railway knows the service is ready
+    healthcheck = { path = "/api/v1/health", timeout = 30, interval = 10, startPeriod = 60 }
+
+[worker]
+  # Source directory for the worker service within the monorepo
+  root = "apps/worker"
+  dockerfile = "Dockerfile"
+  [deploy]
+    numReplicas = 1
+    restartPolicy = "always"
+    # The worker is a long-running background process, not an HTTP service
+    [deploy.restartPolicy]
+      always = {}

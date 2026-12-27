@@ -1,0 +1,19 @@
+# EventHall — ignore these paths when building Docker images
+node_modules/
+dist/
+.next/
+.env
+.env.*
+*.log
+.git
+.gitignore
+docker-compose.yml
+*.md
+*.toml
+*.json
+!package.json
+!package-lock.json
+apps/api/package.json
+apps/api/package-lock.json
+apps/worker/package.json
+apps/worker/package-lock.json

@@ -1,4 +1,5 @@
 import express from 'express';
+import cors from 'cors';
 import { financeRouter } from './modules/finance/finance.routes';
 import cookieParser from 'cookie-parser';
 import { errorHandler, notFoundHandler } from './shared/errors';
@@ -20,6 +21,18 @@ export const app = express();
 app.disable('x-powered-by');
 app.use('/api/v1/webhooks/payment-provider', express.raw({ type: 'application/json' }));
 app.use('/api/v1/webhooks/payment-provider', paymentWebhookRouter);
+
+// Cross-origin cookie-authenticated requests from the Vercel frontend.
+// Credentials are enabled so the browser sends/receives the auth cookie.
+// CORS_ORIGIN must be set to the Vercel frontend origin in production.
+app.use(cors({
+  origin: apiConfig.corsOrigin ?? (apiConfig.isProduction ? false : '*'),
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
+  exposedHeaders: []
+}));
+
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser(apiConfig.cookieSecret));
 
