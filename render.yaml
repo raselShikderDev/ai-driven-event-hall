@@ -43,8 +43,11 @@ services:
       - key: CORS_ORIGIN
         sync: false
 
-  # Worker — BullMQ background jobs (proper background worker type)
-  - type: worker
+  # Worker — BullMQ background jobs.
+  # Declared as `web` (matching the existing service type). The BullMQ worker
+  # process runs continuously; no healthCheckPath is set because a worker does
+  # not serve HTTP.
+  - type: web
     name: eventhall-worker
     runtime: node
     plan: free
