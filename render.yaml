@@ -68,10 +68,11 @@ services:
           name: eventhall-cache
           property: connectionString
 
-  # Redis / Key Value — BullMQ queue backend
+  # Redis / Key Value — BullMQ queue backend (internal-only access)
   - type: keyvalue
     name: eventhall-cache
     plan: free
     region: oregon
     maxmemoryPolicy: noeviction
     persistenceMode: off
+    ipAllowList: []
