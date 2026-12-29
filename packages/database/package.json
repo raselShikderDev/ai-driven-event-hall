@@ -10,7 +10,7 @@
     "migrate:dev": "prisma migrate dev",
     "studio": "prisma studio",
     "seed:admin": "tsx src/seed-admin.ts",
-    "build": "tsc"
+    "build": "node scripts/prisma-generate.js && tsc"
   },
   "dependencies": {
     "@prisma/client": "^6.4.1",

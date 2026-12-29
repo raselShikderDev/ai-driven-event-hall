@@ -1,0 +1,78 @@
+# EventHall — Render Blueprint
+#
+# Backend (API) + BullMQ worker + Postgres + Redis.
+# All services deploy from the `fix/render-build` branch, which contains the
+# build fixes (npx turbo, cross-platform prisma generate wrapper). Env vars are
+# wired automatically via fromDatabase / fromService so no secrets are
+# hardcoded here.
+
+databases:
+  - name: eventhall-db
+    databaseName: eventhall_db_mfxn
+    user: eventhall_db_mfxn_user
+    plan: free
+    region: oregon
+    postgresMajorVersion: 16
+
+services:
+  # API — Express backend (public web service)
+  - type: web
+    name: eventhall-api
+    runtime: node
+    plan: free
+    region: oregon
+    branch: fix/render-build
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_HOST
+        value: 0.0.0.0
+      - key: API_PORT
+        value: '4000'
+      - key: DATABASE_URL
+        fromDatabase:
+          name: eventhall-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: COOKIE_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        sync: false
+
+  # Worker — BullMQ background jobs.
+  # Declared as `web` (matching the existing service type). The BullMQ worker
+  # process runs continuously; no healthCheckPath is set because a worker does
+  # not serve HTTP.
+  - type: web
+    name: eventhall-worker
+    runtime: node
+    plan: free
+    region: oregon
+    branch: fix/render-build
+    buildCommand: npm install && npm run build
+    startCommand: npm start --workspace=@eventhall/worker
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: eventhall-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: eventhall-cache
+          property: connectionString
+
+  # Redis / Key Value — BullMQ queue backend (internal-only access)
+  - type: keyvalue
+    name: eventhall-cache
+    plan: free
+    region: oregon
+    maxmemoryPolicy: noeviction
+    persistenceMode: off
+    ipAllowList: []
