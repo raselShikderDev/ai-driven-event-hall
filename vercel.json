@@ -1,0 +1,13 @@
+{
+  "buildCommand": "npm run build --workspace=@eventhall/web",
+  "devCommand": "npm run dev --workspace=@eventhall/web",
+  "installCommand": "npm install",
+  "functionIdLength": 32,
+  "projects": [
+    {
+      "name": "eventhall-frontend",
+      "framework": "nextjs",
+      "path": "apps/web"
+    }
+  ]
+}
